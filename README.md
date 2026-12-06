@@ -16,7 +16,7 @@ Wavewright is under active development. Features and workflows may change.
 
 ## Status
 
-Early project — implementation has not started yet.
+The implemented workflow currently performs Ingest and basic read-only Analyze checks. Decide, Transform, and Record are reserved package stages and are not implemented yet.
 
 
 
@@ -54,13 +54,21 @@ scanner accepts a directory; ZIP input is planned but is not implemented yet.
 ```text
 src/wavewright/
 ├── cli.py           # command-line arguments
-├── scanner.py       # end-to-end scan workflow
-├── audio_files.py   # audio extensions and FFmpeg checks
-├── metadata.py      # FFprobe metadata and JSON manifest
-├── fingerprints.py  # acoustic fingerprint generation and comparison
-└── duplicates.py    # exact and acoustic duplicate grouping
+├── config.py        # bounded worker and I/O settings
+├── pipeline/        # stage orchestration
+├── ingest/          # discovery, FFprobe, initial manifest
+├── analyze/         # read-only checks and per-file findings
+├── duplicates/      # exact hashes and acoustic matching
+├── decide/          # policy and action planning (planned)
+├── transform/       # derived-file processing (planned)
+├── record/          # provenance and reports (planned)
+├── models/          # shared stage data contracts
+└── cli.py           # command-line entry point
 tests/               # automated tests
 ```
+
+For a diagram, import map, and function-by-function walkthrough, see
+[docs/architecture.md](docs/architecture.md).
 
 Optional `metadata.csv` can be placed anywhere inside the dataset. It should contain a `filename` or `path` column. Optional columns include `transcript`, `speaker_id`, and `language`.
 
@@ -81,12 +89,12 @@ clip002.wav,How are you?,speaker_2,en
 - Exact duplicates using SHA-256 and cross-format duplicates using Chromaprint (`fpcalc`)
 - Optional metadata row and transcript presence
 
-After duplicate copies and undecodable files are removed, the scanner writes
-one record per remaining audio file, in scan order, to `<output>/manifest.json`.
-Each record includes a SHA-256 file ID, source path relative to the current
-working directory (`$PWD`), file size and UTC modification time, plus a `probe` object containing
-container metadata, audio stream details, and audio/video stream counts. Missing
-FFprobe fields are recorded as `null` (or an empty tags object).
+Ingest writes one record for every discovered audio file to `<output>/manifest.json`.
+Each record includes a SHA-256 file ID, source path relative to the input directory,
+file size and UTC modification time, plus FFprobe metadata. Probe failures are
+recorded on that file as `probe_failed`; they do not remove it from the inventory.
+The current Analyze stage writes decode and duplicate findings to
+`<output>/findings.json`; it does not filter or modify the ingest manifest.
 
 Duplicate scanning first groups byte-identical files by SHA-256, then uses
 `fpcalc` fingerprints to compare one representative from every SHA-256 group,
@@ -110,4 +118,24 @@ python -m pytest
 
 The tests generate a small WAV in a temporary directory and verify the CLI
 arguments and FFmpeg command construction without launching FFmpeg or FFprobe.
+
+## Benchmark the CLI
+
+The benchmark harness creates synthetic, distinct WAV files in a temporary
+directory, runs the full CLI in a separate Python process, and reports median
+elapsed time and files per second. FFmpeg and the other scanner dependencies
+must be installed, and the project must be importable (for example, with
+`pip install -e .`).
+
+```bash
+python scripts/benchmark_cli.py
+python scripts/benchmark_cli.py --sizes 25,100,250 --repeats 5 --json benchmark-results.json
+```
+
+Use the same machine, Python environment, and options when comparing changes.
+The generated WAVs are short mono PCM files; adjust `--duration` and
+`--sample-rate` to approximate your expected dataset. The harness removes its
+temporary datasets and per-run reports when it exits. It measures end-to-end
+CLI time, including process startup, duplicate checks, decoding, and manifest
+creation; it does not measure memory usage.
 
