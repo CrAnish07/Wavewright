@@ -41,6 +41,7 @@ def check_duplicate_waves(directory_path: str | Path) -> dict[str, list[Path]]:
 
         with path.open("rb") as audio_file:
             # Read in chunks to avoid loading entire audio files into memory.
+            # TODO: Right now it reads 1MiB chuck later to be configured.
             for chunk in iter(lambda: audio_file.read(1024 * 1024), b""):
                 digest.update(chunk)
 
