@@ -38,8 +38,11 @@ metadata analysis still need defined policies before implementation.
 
 ## Resource limits
 
-`config.RuntimeConfig` centralizes probe, hash, and analysis worker counts, the
-hash chunk size, and the maximum queued probe multiplier. Ingest keeps only a
+`config.RuntimeConfig` centralizes the probe and decode analysis worker counts,
+the hash chunk size, and the maximum queued probe multiplier. These worker
+settings control probe and decode concurrency; inventory hashing is not governed
+by them. Duplicate analysis in `duplicates/exact.py` uses a separate worker
+limit, unaffected by `hash_workers` and `analysis_workers`. Ingest keeps only a
 bounded set of probe jobs in flight and reads each source file in chunks. The
 external audio tools are subprocesses, so their concurrency should be bounded
 separately from any future CPU-heavy Python processing. Defaults are conservative

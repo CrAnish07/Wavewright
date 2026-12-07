@@ -32,7 +32,7 @@ def make_dataset(root: Path, count: int, duration: float, sample_rate: int) -> N
     frames = int(duration * sample_rate)
     for file_index in range(count):
         path = root / f"clip_{file_index:06d}.wav"
-        frequency = 220 + (file_index % 1000)
+        frequency = 220 + file_index
         with wave.open(str(path), "wb") as output:
             output.setnchannels(1)
             output.setsampwidth(2)
@@ -71,8 +71,8 @@ def main() -> None:
     report = {"python": sys.version.split()[0], "platform": sys.platform, "results": []}
     with tempfile.TemporaryDirectory(prefix="wavewright-benchmark-") as temporary:
         work = Path(temporary)
-        for count in args.sizes:
-            dataset = work / f"dataset-{count}"
+        for entry_index, count in enumerate(args.sizes):
+            dataset = work / f"dataset-{entry_index}-{count}"
             dataset.mkdir()
             make_dataset(dataset, count, args.duration, args.sample_rate)
             timings = []

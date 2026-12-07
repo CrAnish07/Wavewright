@@ -30,7 +30,10 @@ def probe_audio_metadata(path: Path) -> dict:
     audio_streams = [stream for stream in streams if stream.get("codec_type") == "audio"]
     selected = ("index", "codec_type", "codec_name", "codec_long_name", "profile", "sample_fmt", "sample_rate", "channels", "channel_layout", "bits_per_raw_sample", "bit_rate", "duration", "disposition", "tags")
     return {
-        "format": {key: fmt.get(key) for key in ("format_name", "format_long_name", "duration", "size", "bit_rate")},
+        "format": {
+            **{key: fmt.get(key) for key in ("format_name", "format_long_name", "duration", "size", "bit_rate")},
+            "tags": fmt.get("tags", {}),
+        },
         "format_tags": fmt.get("tags", {}),
         "audio_streams": [{key: stream.get(key, {}) if key in ("disposition", "tags") else stream.get(key) for key in selected} for stream in audio_streams],
         "audio_stream_count": len(audio_streams),
