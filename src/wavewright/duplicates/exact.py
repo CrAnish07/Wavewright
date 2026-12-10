@@ -6,8 +6,8 @@ from array import array
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from .audio_files import AUDIO_EXTENSIONS
-from .fingerprints import (
+from ..ingest.discover import AUDIO_EXTENSIONS
+from .acoustic import (
     CHROMAPRINT_SIMILARITY_THRESHOLD, CHROMAPRINT_MAX_ALIGN_OFFSET,
     CHROMAPRINT_MAX_BIT_ERROR, CHROMAPRINT_MIN_FRAMES,
     _chromaprint_similarity, _decoded_feature_similarity,

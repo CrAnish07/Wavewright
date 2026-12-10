@@ -7,7 +7,7 @@ from wavewright.cli import main
 
 def test_main_creates_requested_output_directory(tmp_path, monkeypatch):
     input_path = tmp_path / "audio"
-    input_path.write_bytes(b"placeholder")
+    input_path.mkdir()
     output = tmp_path / "reports" / "run"
     monkeypatch.setattr(sys, "argv", ["wavewright", "--input", str(input_path), "--output", str(output)])
 
